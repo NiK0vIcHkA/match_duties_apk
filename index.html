@@ -1,0 +1,2365 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Учёт дежурств</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --primary: #0f172a;
+    --primary-hover: #1e293b;
+    --accent: #2563eb;
+    --danger: #dc2626;
+    --danger-bg: #fef2f2;
+    --danger-border: #fecaca;
+
+    --ref-color: #2563eb;
+    --ref-bg: #eff6ff;
+    --ref-border: #bfdbfe;
+
+    --cam-color: #7c3aed;
+    --cam-bg: #f5f3ff;
+    --cam-border: #ddd6fe;
+
+    --time-color: #059669;
+    --time-bg: #ecfdf5;
+    --time-border: #a7f3d0;
+
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    --nav-height: 68px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-top: env(safe-area-inset-top, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.4;
+    overscroll-behavior-y: none;
+  }
+
+  button, input, select, textarea {
+    font-family: inherit;
+    font-size: inherit;
+  }
+
+  /* Header */
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: #0f172a;
+    color: #ffffff;
+    padding: calc(12px + var(--safe-top)) 16px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.18);
+  }
+
+  .header-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .header-logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #2563eb, #059669);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .header-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .header-subtitle {
+    font-size: 12px;
+    color: #94a3b8;
+    margin: 0;
+  }
+
+  .header-btn {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .header-btn:active {
+    transform: scale(0.97);
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  /* Main Container */
+  .main {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 14px 14px calc(var(--nav-height) + var(--safe-bottom) + 84px);
+  }
+
+  .screen {
+    display: none;
+  }
+
+  .screen.active {
+    display: block;
+    animation: fadeIn 0.16s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin: 0 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* Role Tabs */
+  .role-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    background: var(--surface);
+    padding: 5px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+
+  .role-tab {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 9px 4px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .role-tab.active[data-role="all"] {
+    background: var(--primary);
+    color: #ffffff;
+  }
+  .role-tab.active[data-role="ref"] {
+    background: var(--ref-color);
+    color: #ffffff;
+  }
+  .role-tab.active[data-role="cam"] {
+    background: var(--cam-color);
+    color: #ffffff;
+  }
+  .role-tab.active[data-role="time"] {
+    background: var(--time-color);
+    color: #ffffff;
+  }
+
+  /* Controls Row */
+  .controls-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .select-pill {
+    flex: 1;
+    min-width: 125px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    outline: none;
+  }
+
+  /* Suggestion Card */
+  .suggest-card {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    color: #ffffff;
+    border: none;
+    padding: 14px;
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+  }
+
+  .suggest-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #cbd5e1;
+  }
+
+  .suggest-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .suggest-grid.single {
+    grid-template-columns: 1fr;
+  }
+
+  .suggest-item {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 9px 10px;
+    min-width: 0;
+  }
+
+  .suggest-role-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .suggest-role-label.ref { color: #93c5fd; }
+  .suggest-role-label.cam { color: #c4b5fd; }
+  .suggest-role-label.time { color: #6ee7b7; }
+
+  .suggest-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .suggest-meta {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-top: 2px;
+  }
+
+  /* Stat Person Row */
+  .stat-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .stat-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+  }
+
+  .stat-left {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .stat-name-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .avatar-dot {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .stat-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .badges-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid transparent;
+  }
+
+  .badge-ref {
+    background: var(--ref-bg);
+    color: var(--ref-color);
+    border-color: var(--ref-border);
+  }
+
+  .badge-cam {
+    background: var(--cam-bg);
+    color: var(--cam-color);
+    border-color: var(--cam-border);
+  }
+
+  .badge-time {
+    background: var(--time-bg);
+    color: var(--time-color);
+    border-color: var(--time-border);
+  }
+
+  .badge-muted {
+    background: #f1f5f9;
+    color: #64748b;
+    border-color: #e2e8f0;
+  }
+
+  .stat-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .total-box {
+    text-align: center;
+    min-width: 44px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 8px;
+  }
+
+  .total-num {
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--text);
+  }
+
+  .total-num.ref { color: var(--ref-color); }
+  .total-num.cam { color: var(--cam-color); }
+  .total-num.time { color: var(--time-color); }
+
+  .total-lbl {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .icon-btn:active {
+    transform: scale(0.94);
+  }
+
+  .icon-btn.danger {
+    color: var(--danger);
+    background: var(--danger-bg);
+    border-color: var(--danger-border);
+  }
+
+  .role-tab-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .role-count-hint {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 11px;
+    padding: 10px 14px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+
+  .btn:active {
+    transform: scale(0.98);
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    color: #ffffff;
+  }
+
+  .btn-accent {
+    background: var(--accent);
+    color: #ffffff;
+  }
+
+  .btn-outline {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-sm {
+    padding: 7px 11px;
+    font-size: 13px;
+    border-radius: 9px;
+  }
+
+  .btn-full {
+    width: 100%;
+  }
+
+  /* Match Card */
+  .match-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 13px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow);
+  }
+
+  .match-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .match-date {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .match-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 2px;
+  }
+
+  .match-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .match-role-line {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 13px;
+  }
+
+  .match-role-line:last-child {
+    margin-bottom: 0;
+  }
+
+  .match-role-tag {
+    width: 92px;
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .match-role-tag.ref { color: var(--ref-color); }
+  .match-role-tag.cam { color: var(--cam-color); }
+  .match-role-tag.time { color: var(--time-color); }
+
+  .match-role-people {
+    color: var(--text);
+    font-weight: 600;
+    flex: 1;
+  }
+
+  /* People Screen */
+  .add-person-form {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .input {
+    width: 100%;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 15px;
+    color: var(--text);
+    outline: none;
+  }
+
+  .input:focus {
+    border-color: var(--accent);
+    background: #ffffff;
+  }
+
+  .person-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 8px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+  }
+
+  .person-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .person-info {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .person-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .role-toggles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .role-toggle {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    border-radius: 9px;
+    padding: 7px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.14s;
+  }
+
+  .role-toggle.on.ref {
+    background: var(--ref-bg);
+    color: var(--ref-color);
+    border-color: var(--ref-border);
+  }
+  .role-toggle.on.cam {
+    background: var(--cam-bg);
+    color: var(--cam-color);
+    border-color: var(--cam-border);
+  }
+  .role-toggle.on.time {
+    background: var(--time-bg);
+    color: var(--time-color);
+    border-color: var(--time-border);
+  }
+
+  /* Empty State */
+  .empty-state {
+    text-align: center;
+    padding: 32px 18px;
+    background: var(--surface);
+    border: 1px dashed #cbd5e1;
+    border-radius: var(--radius);
+    color: var(--text-muted);
+  }
+
+  .empty-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    margin: 8px 0 4px;
+  }
+
+  .empty-desc {
+    font-size: 13px;
+    margin: 0 0 14px;
+  }
+
+  /* Floating Action Button */
+  .fab {
+    position: fixed;
+    right: 16px;
+    bottom: calc(var(--nav-height) + var(--safe-bottom) + 14px);
+    z-index: 35;
+    background: #2563eb;
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    padding: 13px 18px;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 8px 22px rgba(37, 99, 235, 0.36);
+    cursor: pointer;
+  }
+
+  .fab:active {
+    transform: scale(0.96);
+  }
+
+  /* Bottom Navigation */
+  .bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    background: #ffffff;
+    border-top: 1px solid var(--border);
+    padding: 6px 8px calc(6px + var(--safe-bottom));
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.06);
+  }
+
+  .nav-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 4px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .nav-btn.active {
+    color: var(--accent);
+    background: #eff6ff;
+  }
+
+  /* Modal / Bottom Sheet */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(15, 23, 42, 0.55);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .sheet {
+    width: 100%;
+    max-width: 640px;
+    max-height: 90vh;
+    background: #ffffff;
+    border-radius: 22px 22px 0 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: slideUp 0.2s ease;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(30px); opacity: 0.7; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .sheet-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .sheet-title {
+    font-size: 17px;
+    font-weight: 800;
+    margin: 0;
+  }
+
+  .sheet-body {
+    padding: 14px 16px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sheet-footer {
+    padding: 12px 16px calc(12px + var(--safe-bottom));
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 8px;
+    background: #ffffff;
+    flex-shrink: 0;
+  }
+
+  .form-row-2 {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .field-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+  }
+
+  .role-section {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 12px;
+    background: var(--surface-2);
+  }
+
+  .role-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .role-section-title {
+    font-size: 14px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .role-section-title.ref { color: var(--ref-color); }
+  .role-section-title.cam { color: var(--cam-color); }
+  .role-section-title.time { color: var(--time-color); }
+
+  .prune-toggle {
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--text-muted);
+    border-radius: 8px;
+    padding: 4px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .prune-toggle.active {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border-color: var(--danger-border);
+  }
+
+  .selected-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed #cbd5e1;
+  }
+
+  .selected-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #ffffff;
+    border: none;
+    cursor: pointer;
+  }
+
+  .selected-chip.ref { background: var(--ref-color); }
+  .selected-chip.cam { background: var(--cam-color); }
+  .selected-chip.time { background: var(--time-color); }
+
+  .chips-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .pick-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 11px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    background: #ffffff;
+    color: var(--text);
+    border: 1px solid #cbd5e1;
+    cursor: pointer;
+  }
+
+  .pick-chip.picked.ref {
+    background: var(--ref-bg);
+    color: var(--ref-color);
+    border-color: var(--ref-color);
+  }
+  .pick-chip.picked.cam {
+    background: var(--cam-bg);
+    color: var(--cam-color);
+    border-color: var(--cam-color);
+  }
+  .pick-chip.picked.time {
+    background: var(--time-bg);
+    color: var(--time-color);
+    border-color: var(--time-color);
+  }
+
+  .pick-chip.prune-mode {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border-color: var(--danger-border);
+  }
+
+  .quick-add-inline {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  /* Add-to-role list */
+  .restore-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .restore-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+  }
+
+  /* Toast / Undo Snackbar */
+  .toast {
+    position: fixed;
+    left: 14px;
+    right: 14px;
+    bottom: calc(var(--nav-height) + var(--safe-bottom) + 12px);
+    max-width: 612px;
+    margin: 0 auto;
+    z-index: 80;
+    background: #0f172a;
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.35);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .toast.show {
+    display: flex;
+    animation: fadeIn 0.16s ease;
+  }
+
+  .toast-undo {
+    background: #3b82f6;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .backup-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .divider-text {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin: 12px 0 8px;
+    font-weight: 600;
+  }
+
+  textarea.input {
+    min-height: 96px;
+    resize: vertical;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+  }
+
+  .helper-note {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin: 6px 0 0;
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-title-wrap">
+    <div class="header-logo" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 11l3 3L22 4"></path>
+        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+      </svg>
+    </div>
+    <div>
+      <h1 class="header-title">Учёт дежурств</h1>
+      <p class="header-subtitle" id="headerSubtitle">Судья · Камера · Хронометрист</p>
+    </div>
+  </div>
+  <button class="header-btn" id="copyReportBtn" type="button" title="Скопировать отчёт">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+    </svg>
+    Отчёт
+  </button>
+</header>
+
+<main class="main">
+  <!-- SCREEN 1: STATS -->
+  <section id="screen-stats" class="screen active">
+    <div class="role-tabs" role="tablist">
+      <button class="role-tab active" data-role="all" type="button">Все</button>
+      <button class="role-tab" data-role="ref" type="button">Судья</button>
+      <button class="role-tab" data-role="cam" type="button">За камерой</button>
+      <button class="role-tab" data-role="time" type="button">Хронометр</button>
+    </div>
+
+    <div class="controls-row">
+      <select id="periodFilter" class="select-pill" aria-label="Период">
+        <option value="all">За всё время</option>
+        <option value="month">Этот месяц</option>
+        <option value="30d">Последние 30 дней</option>
+        <option value="7d">Последние 7 дней</option>
+      </select>
+      <select id="sortOrder" class="select-pill" aria-label="Сортировка">
+        <option value="desc">Больше дежурств</option>
+        <option value="asc">Меньше дежурств</option>
+        <option value="name">По имени (А–Я)</option>
+      </select>
+    </div>
+
+    <div id="suggestBox" class="suggest-card"></div>
+
+    <div id="roleTabActions" class="role-tab-actions" style="display:none;">
+      <span id="roleCountHint" class="role-count-hint"></span>
+      <button id="addToRoleBtn" class="btn btn-primary btn-sm" type="button">+ Добавить во вкладку</button>
+    </div>
+
+    <div id="statsList" class="stat-list"></div>
+  </section>
+
+  <!-- SCREEN 2: MATCHES -->
+  <section id="screen-matches" class="screen">
+    <div class="card" style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+      <div>
+        <div style="font-weight:800; font-size:15px;">Журнал матчей</div>
+        <div style="font-size:12px; color:var(--text-muted);" id="matchesSummary">Всего матчей: 0</div>
+      </div>
+      <button class="btn btn-accent btn-sm" id="addMatchTopBtn" type="button">+ Записать матч</button>
+    </div>
+    <div id="matchesList"></div>
+  </section>
+
+  <!-- SCREEN 3: PEOPLE -->
+  <section id="screen-people" class="screen">
+    <div class="card">
+      <div class="card-title">Добавить участника</div>
+      <div class="add-person-form">
+        <input id="newPersonName" class="input" type="text" placeholder="Имя или фамилия" autocomplete="off">
+        <button id="addPersonBtn" class="btn btn-primary" type="button">Добавить</button>
+      </div>
+      <div class="role-toggles" id="newPersonRoles">
+        <button type="button" class="role-toggle on ref" data-new-role="ref">Судья</button>
+        <button type="button" class="role-toggle on cam" data-new-role="cam">Камера</button>
+        <button type="button" class="role-toggle on time" data-new-role="time">Время</button>
+      </div>
+    </div>
+
+    <div id="peopleList"></div>
+
+    <div class="card" style="margin-top:14px;">
+      <div class="card-title">Резервная копия данных (JSON)</div>
+      <div class="backup-grid">
+        <button id="exportJsonBtn" class="btn btn-outline btn-sm" type="button">Скачать JSON</button>
+        <button id="copyJsonBtn" class="btn btn-outline btn-sm" type="button">Скопировать JSON</button>
+        <button id="importFileBtn" class="btn btn-outline btn-sm" type="button">Загрузить файл</button>
+        <button id="importTextBtn" class="btn btn-outline btn-sm" type="button">Вставить JSON</button>
+      </div>
+      <input id="importFileInput" type="file" accept=".json,application/json" style="display:none;">
+      <p class="helper-note">Сохраняйте резервную копию перед переустановкой приложения.</p>
+    </div>
+  </section>
+</main>
+
+<button class="fab" id="fabAddMatch" type="button">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+    <line x1="12" y1="5" x2="12" y2="19"></line>
+    <line x1="5" y1="12" x2="19" y2="12"></line>
+  </svg>
+  Записать матч
+</button>
+
+<nav class="bottom-nav" aria-label="Навигация">
+  <button class="nav-btn active" data-screen="stats" type="button">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="18" y1="20" x2="18" y2="10"></line>
+      <line x1="12" y1="20" x2="12" y2="4"></line>
+      <line x1="6" y1="20" x2="6" y2="14"></line>
+    </svg>
+    Статистика
+  </button>
+  <button class="nav-btn" data-screen="matches" type="button">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+      <line x1="16" y1="2" x2="16" y2="6"></line>
+      <line x1="8" y1="2" x2="8" y2="6"></line>
+      <line x1="3" y1="10" x2="21" y2="10"></line>
+    </svg>
+    Матчи
+  </button>
+  <button class="nav-btn" data-screen="people" type="button">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+      <circle cx="9" cy="7" r="4"></circle>
+      <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+      <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+    </svg>
+    Люди
+  </button>
+</nav>
+
+<!-- MATCH SHEET MODAL -->
+<div id="matchModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="sheet-header">
+      <h2 class="sheet-title" id="matchModalTitle">Новый матч</h2>
+      <button class="icon-btn" id="closeMatchModal" type="button" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-row-2">
+        <div>
+          <label class="field-label" for="matchDateInput">Дата</label>
+          <input id="matchDateInput" class="input" type="date">
+        </div>
+        <div>
+          <label class="field-label" for="matchTitleInput">Матч / заметка</label>
+          <input id="matchTitleInput" class="input" type="text" placeholder="Например: Тур 4">
+        </div>
+      </div>
+
+      <div id="matchRoleSections"></div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn btn-outline" id="cancelMatchBtn" type="button" style="flex:1;">Отмена</button>
+      <button class="btn btn-accent" id="saveMatchBtn" type="button" style="flex:2;">Сохранить матч</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD TO ROLE MODAL -->
+<div id="addToRoleModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="sheet-header">
+      <h2 class="sheet-title" id="addToRoleTitle">Добавить во вкладку</h2>
+      <button class="icon-btn" id="closeAddToRoleModal" type="button" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="sheet-body" id="addToRoleBody"></div>
+    <div class="sheet-footer">
+      <button class="btn btn-outline btn-full" id="doneAddToRoleBtn" type="button">Готово</button>
+    </div>
+  </div>
+</div>
+
+<!-- IMPORT JSON TEXT MODAL -->
+<div id="importTextModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="sheet-header">
+      <h2 class="sheet-title">Восстановить из JSON</h2>
+      <button class="icon-btn" id="closeImportTextModal" type="button" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="sheet-body">
+      <label class="field-label" for="importJsonTextarea">Вставьте текст резервной копии:</label>
+      <textarea id="importJsonTextarea" class="input" placeholder='{"people":[...],"matches":[...]}'></textarea>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn btn-outline" id="cancelImportTextBtn" type="button" style="flex:1;">Отмена</button>
+      <button class="btn btn-primary" id="confirmImportTextBtn" type="button" style="flex:2;">Восстановить</button>
+    </div>
+  </div>
+</div>
+
+<!-- RENAME PERSON MODAL -->
+<div id="renameModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="sheet-header">
+      <h2 class="sheet-title">Переименовать участника</h2>
+      <button class="icon-btn" id="closeRenameModal" type="button" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="sheet-body">
+      <label class="field-label" for="renameInput">Новое имя (обновится во всех матчах):</label>
+      <input id="renameInput" class="input" type="text" autocomplete="off">
+    </div>
+    <div class="sheet-footer">
+      <button class="btn btn-outline" id="cancelRenameBtn" type="button" style="flex:1;">Отмена</button>
+      <button class="btn btn-primary" id="confirmRenameBtn" type="button" style="flex:2;">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST / SNACKBAR -->
+<div id="toast" class="toast" role="status" aria-live="polite">
+  <span id="toastText"></span>
+  <button id="toastUndoBtn" class="toast-undo" type="button" style="display:none;">Отменить</button>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  var STORAGE_KEY = 'match_duties_app_v2';
+  var ROLES = [
+    { key: 'ref', label: 'Судья', short: 'Судья', plural: 'Судьи' },
+    { key: 'cam', label: 'За камерой', short: 'Камера', plural: 'За камерой' },
+    { key: 'time', label: 'Хронометрист', short: 'Время', plural: 'Хронометристы' }
+  ];
+
+  var state = {
+    people: [],
+    matches: []
+  };
+
+  var ui = {
+    screen: 'stats',
+    roleTab: 'all',
+    period: 'all',
+    sort: 'desc',
+    newPersonRoles: { ref: true, cam: true, time: true },
+    editingMatchId: null,
+    matchDraft: { date: '', title: '', ref: [], cam: [], time: [] },
+    pruneMode: { ref: false, cam: false, time: false },
+    renamePersonId: null,
+    toastTimer: null,
+    undoAction: null
+  };
+
+  function uid() {
+    return Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+  }
+
+  function todayISO() {
+    var d = new Date();
+    var y = d.getFullYear();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+
+  function formatDateRU(iso) {
+    if (!iso) return '';
+    var parts = iso.split('-');
+    if (parts.length !== 3) return iso;
+    return parts[2] + '.' + parts[1] + '.' + parts[0];
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function getInitials(name) {
+    var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '?';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+
+  function normalizeState(raw) {
+    var people = Array.isArray(raw && raw.people) ? raw.people : [];
+    var matches = Array.isArray(raw && raw.matches) ? raw.matches : [];
+    return {
+      people: people.map(function(p) {
+        var r = (p && p.roles) || {};
+        return {
+          id: String(p.id || uid()),
+          name: String(p.name || 'Без имени').trim(),
+          roles: {
+            ref: r.ref !== false,
+            cam: r.cam !== false,
+            time: r.time !== false
+          }
+        };
+      }),
+      matches: matches.map(function(m) {
+        return {
+          id: String(m.id || uid()),
+          date: String(m.date || todayISO()),
+          title: String(m.title || '').trim(),
+          ref: Array.isArray(m.ref) ? m.ref.map(String) : [],
+          cam: Array.isArray(m.cam) ? m.cam.map(String) : [],
+          time: Array.isArray(m.time) ? m.time.map(String) : []
+        };
+      })
+    };
+  }
+
+  function loadState() {
+    try {
+      var saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        state = normalizeState(JSON.parse(saved));
+        return;
+      }
+    } catch (e) {}
+    state = { people: [], matches: [] };
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      showToast('Не удалось сохранить в память устройства');
+    }
+  }
+
+  function getPersonById(id) {
+    for (var i = 0; i < state.people.length; i++) {
+      if (state.people[i].id === id) return state.people[i];
+    }
+    return null;
+  }
+
+  function getRoleMeta(key) {
+    for (var i = 0; i < ROLES.length; i++) {
+      if (ROLES[i].key === key) return ROLES[i];
+    }
+    return ROLES[0];
+  }
+
+  function getFilteredMatches() {
+    if (ui.period === 'all') return state.matches.slice();
+    var now = new Date();
+    var todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59).getTime();
+    var minTime = 0;
+
+    if (ui.period === 'month') {
+      minTime = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    } else if (ui.period === '30d') {
+      minTime = todayEnd - 30 * 24 * 60 * 60 * 1000;
+    } else if (ui.period === '7d') {
+      minTime = todayEnd - 7 * 24 * 60 * 60 * 1000;
+    }
+
+    return state.matches.filter(function(m) {
+      var parts = (m.date || '').split('-');
+      if (parts.length !== 3) return true;
+      var t = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 12, 0, 0).getTime();
+      return t >= minTime;
+    });
+  }
+
+  function computeStats(matches) {
+    var map = {};
+    state.people.forEach(function(p) {
+      map[p.id] = { ref: 0, cam: 0, time: 0, total: 0 };
+    });
+
+    matches.forEach(function(m) {
+      ['ref', 'cam', 'time'].forEach(function(rk) {
+        (m[rk] || []).forEach(function(pid) {
+          if (map[pid]) {
+            map[pid][rk] += 1;
+            map[pid].total += 1;
+          }
+        });
+      });
+    });
+
+    return map;
+  }
+
+  function showToast(text, undoFn) {
+    var toast = document.getElementById('toast');
+    var toastText = document.getElementById('toastText');
+    var undoBtn = document.getElementById('toastUndoBtn');
+
+    if (ui.toastTimer) {
+      clearTimeout(ui.toastTimer);
+      ui.toastTimer = null;
+    }
+
+    toastText.textContent = text;
+    ui.undoAction = typeof undoFn === 'function' ? undoFn : null;
+    undoBtn.style.display = ui.undoAction ? 'inline-block' : 'none';
+    toast.classList.add('show');
+
+    ui.toastTimer = setTimeout(function() {
+      toast.classList.remove('show');
+      ui.undoAction = null;
+    }, ui.undoAction ? 5000 : 2800);
+  }
+
+  function copyTextToClipboard(text, successMsg) {
+    function fallbackCopy() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      var ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (e) {}
+      document.body.removeChild(ta);
+      showToast(ok ? successMsg : 'Не удалось скопировать');
+    }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function() {
+        showToast(successMsg);
+      }).catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+  }
+
+  function addPerson(name, rolesObj) {
+    var clean = String(name || '').trim();
+    if (!clean) {
+      showToast('Введите имя участника');
+      return null;
+    }
+    var existing = state.people.find(function(p) {
+      return p.name.toLowerCase() === clean.toLowerCase();
+    });
+    if (existing) {
+      if (rolesObj) {
+        if (rolesObj.ref) existing.roles.ref = true;
+        if (rolesObj.cam) existing.roles.cam = true;
+        if (rolesObj.time) existing.roles.time = true;
+        saveState();
+      }
+      showToast('Участник «' + existing.name + '» уже есть в списке');
+      return existing;
+    }
+    var person = {
+      id: uid(),
+      name: clean,
+      roles: {
+        ref: rolesObj ? !!rolesObj.ref : true,
+        cam: rolesObj ? !!rolesObj.cam : true,
+        time: rolesObj ? !!rolesObj.time : true
+      }
+    };
+    state.people.push(person);
+    saveState();
+    return person;
+  }
+
+  function removePersonFromRole(personId, roleKey) {
+    var person = getPersonById(personId);
+    if (!person || !person.roles[roleKey]) return;
+    person.roles[roleKey] = false;
+    saveState();
+    renderAll();
+
+    var roleLabel = getRoleMeta(roleKey).label;
+    showToast(person.name + ' убран из «' + roleLabel + '»', function() {
+      var p = getPersonById(personId);
+      if (p) {
+        p.roles[roleKey] = true;
+        saveState();
+        renderAll();
+        if (document.getElementById('matchModal').classList.contains('open')) {
+          renderMatchRoleSections();
+        }
+      }
+    });
+  }
+
+  /* RENDERING */
+  function renderHeader() {
+    var sub = document.getElementById('headerSubtitle');
+    sub.textContent = 'Людей: ' + state.people.length + ' · Матчей: ' + state.matches.length;
+  }
+
+  function renderSuggest(stats) {
+    var box = document.getElementById('suggestBox');
+    var rolesToShow = ui.roleTab === 'all' ? ['ref', 'cam', 'time'] : [ui.roleTab];
+
+    var html = '<div class="suggest-header"><span>Кого поставить следующим?</span><span style="font-size:11px;font-weight:600;color:#94a3b8;">по минимуму дежурств</span></div>';
+    html += '<div class="suggest-grid' + (rolesToShow.length === 1 ? ' single' : '') + '">';
+
+    rolesToShow.forEach(function(rk) {
+      var meta = getRoleMeta(rk);
+      var candidates = state.people.filter(function(p) { return p.roles[rk]; });
+      candidates.sort(function(a, b) {
+        var diff = stats[a.id][rk] - stats[b.id][rk];
+        if (diff !== 0) return diff;
+        var totDiff = stats[a.id].total - stats[b.id].total;
+        if (totDiff !== 0) return totDiff;
+        return a.name.localeCompare(b.name, 'ru');
+      });
+
+      if (!candidates.length) {
+        html += '<div class="suggest-item">' +
+          '<div class="suggest-role-label ' + rk + '">' + escapeHtml(meta.short) + '</div>' +
+          '<div class="suggest-name" style="color:#94a3b8;font-weight:600;">Нет людей</div>' +
+          '<div class="suggest-meta">Добавьте во вкладку</div>' +
+          '</div>';
+      } else {
+        var top = candidates[0];
+        var cnt = stats[top.id][rk];
+        var ties = candidates.filter(function(c) { return stats[c.id][rk] === cnt; }).length;
+        var extra = ties > 1 ? ' (и ещё ' + (ties - 1) + ')' : '';
+        html += '<div class="suggest-item">' +
+          '<div class="suggest-role-label ' + rk + '">' + escapeHtml(meta.label) + '</div>' +
+          '<div class="suggest-name">' + escapeHtml(top.name) + '</div>' +
+          '<div class="suggest-meta">Раз: ' + cnt + extra + '</div>' +
+          '</div>';
+      }
+    });
+
+    html += '</div>';
+    box.innerHTML = html;
+  }
+
+  function renderStats() {
+    var filteredMatches = getFilteredMatches();
+    var stats = computeStats(filteredMatches);
+    renderSuggest(stats);
+
+    var roleActions = document.getElementById('roleTabActions');
+    var roleCountHint = document.getElementById('roleCountHint');
+    var listEl = document.getElementById('statsList');
+
+    var peopleToDisplay = state.people.filter(function(p) {
+      if (ui.roleTab === 'all') return true;
+      return !!p.roles[ui.roleTab];
+    });
+
+    if (ui.roleTab !== 'all') {
+      roleActions.style.display = 'flex';
+      roleCountHint.textContent = getRoleMeta(ui.roleTab).label + ': ' + peopleToDisplay.length + ' чел.';
+    } else {
+      roleActions.style.display = 'none';
+    }
+
+    peopleToDisplay.sort(function(a, b) {
+      if (ui.sort === 'name') {
+        return a.name.localeCompare(b.name, 'ru');
+      }
+      var va = ui.roleTab === 'all' ? stats[a.id].total : stats[a.id][ui.roleTab];
+      var vb = ui.roleTab === 'all' ? stats[b.id].total : stats[b.id][ui.roleTab];
+      var diff = ui.sort === 'asc' ? (va - vb) : (vb - va);
+      if (diff !== 0) return diff;
+      return a.name.localeCompare(b.name, 'ru');
+    });
+
+    if (!peopleToDisplay.length) {
+      if (ui.roleTab === 'all') {
+        listEl.innerHTML = '<div class="empty-state">' +
+          '<div class="empty-title">Список участников пуст</div>' +
+          '<div class="empty-desc">Добавьте людей во вкладке «Люди» или прямо при записи первого матча.</div>' +
+          '<button class="btn btn-primary btn-sm" type="button" data-goto-people="1">Перейти к людям</button>' +
+          '</div>';
+      } else {
+        var rLabel = getRoleMeta(ui.roleTab).label;
+        listEl.innerHTML = '<div class="empty-state">' +
+          '<div class="empty-title">Во вкладке «' + escapeHtml(rLabel) + '» никого нет</div>' +
+          '<div class="empty-desc">Нажмите «+ Добавить во вкладку», чтобы вернуть участника или создать нового.</div>' +
+          '</div>';
+      }
+      return;
+    }
+
+    var trashSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>';
+
+    var html = '';
+    peopleToDisplay.forEach(function(p) {
+      var st = stats[p.id];
+      var badgesHtml = '';
+      if (ui.roleTab === 'all') {
+        badgesHtml += '<span class="badge badge-ref">Судья: ' + st.ref + '</span>';
+        badgesHtml += '<span class="badge badge-cam">Камера: ' + st.cam + '</span>';
+        badgesHtml += '<span class="badge badge-time">Время: ' + st.time + '</span>';
+      } else {
+        badgesHtml += '<span class="badge badge-muted">Всего дежурств: ' + st.total + '</span>';
+      }
+
+      var mainVal = ui.roleTab === 'all' ? st.total : st[ui.roleTab];
+      var mainLbl = ui.roleTab === 'all' ? 'всего' : 'раз';
+      var valClass = ui.roleTab === 'all' ? '' : (' ' + ui.roleTab);
+
+      var removeBtnHtml = '';
+      if (ui.roleTab !== 'all') {
+        removeBtnHtml = '<button class="icon-btn danger" type="button" data-remove-role="' + ui.roleTab + '" data-pid="' + escapeHtml(p.id) + '" title="Убрать из этой вкладки">' + trashSvg + '</button>';
+      }
+
+      html += '<div class="stat-row">' +
+        '<div class="stat-left">' +
+          '<div class="stat-name-line">' +
+            '<span class="avatar-dot">' + escapeHtml(getInitials(p.name)) + '</span>' +
+            '<span class="stat-name">' + escapeHtml(p.name) + '</span>' +
+          '</div>' +
+          '<div class="badges-row">' + badgesHtml + '</div>' +
+        '</div>' +
+        '<div class="stat-right">' +
+          '<div class="total-box"><div class="total-num' + valClass + '">' + mainVal + '</div><div class="total-lbl">' + mainLbl + '</div></div>' +
+          removeBtnHtml +
+        '</div>' +
+      '</div>';
+    });
+
+    listEl.innerHTML = html;
+  }
+
+  function renderMatches() {
+    var summary = document.getElementById('matchesSummary');
+    var listEl = document.getElementById('matchesList');
+    summary.textContent = 'Всего матчей: ' + state.matches.length;
+
+    if (!state.matches.length) {
+      listEl.innerHTML = '<div class="empty-state">' +
+        '<div class="empty-title">Матчей пока нет</div>' +
+        '<div class="empty-desc">Нажмите «Записать матч», чтобы отметить судью, оператора камеры и хронометриста.</div>' +
+        '</div>';
+      return;
+    }
+
+    var sorted = state.matches.slice().sort(function(a, b) {
+      if (a.date !== b.date) return b.date.localeCompare(a.date);
+      return b.id.localeCompare(a.id);
+    });
+
+    var editSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>';
+    var trashSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>';
+
+    var html = '';
+    sorted.forEach(function(m, idx) {
+      var number = sorted.length - idx;
+      var title = m.title || ('Матч #' + number);
+
+      function namesFor(ids) {
+        if (!ids || !ids.length) return '<span style="color:#94a3b8;font-weight:500;">—</span>';
+        var names = ids.map(function(id) {
+          var p = getPersonById(id);
+          return p ? escapeHtml(p.name) : '<span style="color:#94a3b8;">(удалён)</span>';
+        });
+        return names.join(', ');
+      }
+
+      html += '<div class="match-card">' +
+        '<div class="match-top">' +
+          '<div>' +
+            '<div class="match-date">' + escapeHtml(formatDateRU(m.date)) + '</div>' +
+            '<div class="match-title">' + escapeHtml(title) + '</div>' +
+          '</div>' +
+          '<div class="match-actions">' +
+            '<button class="icon-btn" type="button" data-edit-match="' + escapeHtml(m.id) + '" title="Редактировать">' + editSvg + '</button>' +
+            '<button class="icon-btn danger" type="button" data-delete-match="' + escapeHtml(m.id) + '" title="Удалить матч">' + trashSvg + '</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="match-role-line"><span class="match-role-tag ref">Судья:</span><span class="match-role-people">' + namesFor(m.ref) + '</span></div>' +
+        '<div class="match-role-line"><span class="match-role-tag cam">За камерой:</span><span class="match-role-people">' + namesFor(m.cam) + '</span></div>' +
+        '<div class="match-role-line"><span class="match-role-tag time">Хронометр:</span><span class="match-role-people">' + namesFor(m.time) + '</span></div>' +
+      '</div>';
+    });
+
+    listEl.innerHTML = html;
+  }
+
+  function renderPeople() {
+    var listEl = document.getElementById('peopleList');
+    var stats = computeStats(state.matches);
+
+    if (!state.people.length) {
+      listEl.innerHTML = '<div class="empty-state">' +
+        '<div class="empty-title">Участников пока нет</div>' +
+        '<div class="empty-desc">Введите имя выше и нажмите «Добавить».</div>' +
+        '</div>';
+      return;
+    }
+
+    var sorted = state.people.slice().sort(function(a, b) {
+      return a.name.localeCompare(b.name, 'ru');
+    });
+
+    var editSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>';
+    var trashSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>';
+
+    var html = '';
+    sorted.forEach(function(p) {
+      var st = stats[p.id] || { total: 0 };
+      html += '<div class="person-card">' +
+        '<div class="person-card-top">' +
+          '<div class="person-info">' +
+            '<span class="avatar-dot">' + escapeHtml(getInitials(p.name)) + '</span>' +
+            '<div style="min-width:0;">' +
+              '<div class="stat-name">' + escapeHtml(p.name) + '</div>' +
+              '<div class="person-sub">Дежурств: ' + st.total + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="match-actions">' +
+            '<button class="icon-btn" type="button" data-rename-person="' + escapeHtml(p.id) + '" title="Переименовать">' + editSvg + '</button>' +
+            '<button class="icon-btn danger" type="button" data-delete-person="' + escapeHtml(p.id) + '" title="Удалить полностью">' + trashSvg + '</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="role-toggles">' +
+          '<button type="button" class="role-toggle ref' + (p.roles.ref ? ' on' : '') + '" data-toggle-role="ref" data-pid="' + escapeHtml(p.id) + '">Судья</button>' +
+          '<button type="button" class="role-toggle cam' + (p.roles.cam ? ' on' : '') + '" data-toggle-role="cam" data-pid="' + escapeHtml(p.id) + '">Камера</button>' +
+          '<button type="button" class="role-toggle time' + (p.roles.time ? ' on' : '') + '" data-toggle-role="time" data-pid="' + escapeHtml(p.id) + '">Время</button>' +
+        '</div>' +
+      '</div>';
+    });
+
+    listEl.innerHTML = html;
+  }
+
+  function renderAll() {
+    renderHeader();
+    renderStats();
+    renderMatches();
+    renderPeople();
+  }
+
+  /* MATCH MODAL */
+  function openMatchModal(matchId) {
+    ui.pruneMode = { ref: false, cam: false, time: false };
+    if (matchId) {
+      var m = state.matches.find(function(x) { return x.id === matchId; });
+      if (!m) return;
+      ui.editingMatchId = m.id;
+      ui.matchDraft = {
+        date: m.date,
+        title: m.title,
+        ref: m.ref.slice(),
+        cam: m.cam.slice(),
+        time: m.time.slice()
+      };
+      document.getElementById('matchModalTitle').textContent = 'Редактировать матч';
+    } else {
+      ui.editingMatchId = null;
+      ui.matchDraft = {
+        date: todayISO(),
+        title: '',
+        ref: [],
+        cam: [],
+        time: []
+      };
+      document.getElementById('matchModalTitle').textContent = 'Новый матч';
+    }
+
+    document.getElementById('matchDateInput').value = ui.matchDraft.date;
+    document.getElementById('matchTitleInput').value = ui.matchDraft.title;
+    renderMatchRoleSections();
+    document.getElementById('matchModal').classList.add('open');
+  }
+
+  function closeMatchModal() {
+    document.getElementById('matchModal').classList.remove('open');
+  }
+
+  function renderMatchRoleSections() {
+    var container = document.getElementById('matchRoleSections');
+    var stats = computeStats(state.matches);
+    var html = '';
+
+    ROLES.forEach(function(r) {
+      var rk = r.key;
+      var selectedIds = ui.matchDraft[rk] || [];
+      var isPrune = ui.pruneMode[rk];
+      var candidates = state.people
+        .filter(function(p) { return p.roles[rk]; })
+        .sort(function(a, b) {
+          var d = stats[a.id][rk] - stats[b.id][rk];
+          return d !== 0 ? d : a.name.localeCompare(b.name, 'ru');
+        });
+
+      var selectedHtml = '';
+      if (selectedIds.length) {
+        selectedHtml = '<div class="selected-bar">';
+        selectedIds.forEach(function(pid) {
+          var p = getPersonById(pid);
+          if (!p) return;
+          selectedHtml += '<button type="button" class="selected-chip ' + rk + '" data-unpick-role="' + rk + '" data-pid="' + escapeHtml(pid) + '">' +
+            escapeHtml(p.name) + ' <span aria-hidden="true">✕</span></button>';
+        });
+        selectedHtml += '</div>';
+      }
+
+      var chipsHtml = '';
+      if (!candidates.length) {
+        chipsHtml = '<div style="font-size:12px;color:var(--text-muted);padding:4px 0;">Нет участников в этой роли. Добавьте ниже.</div>';
+      } else {
+        chipsHtml = '<div class="chips-wrap">';
+        candidates.forEach(function(p) {
+          var picked = selectedIds.indexOf(p.id) !== -1;
+          if (isPrune) {
+            chipsHtml += '<button type="button" class="pick-chip prune-mode" data-prune-role="' + rk + '" data-pid="' + escapeHtml(p.id) + '">' +
+              escapeHtml(p.name) + ' <span>✕</span></button>';
+          } else {
+            chipsHtml += '<button type="button" class="pick-chip ' + rk + (picked ? ' picked' : '') + '" data-pick-role="' + rk + '" data-pid="' + escapeHtml(p.id) + '">' +
+              escapeHtml(p.name) + ' <span style="opacity:0.65;font-size:11px;">(' + stats[p.id][rk] + ')</span></button>';
+          }
+        });
+        chipsHtml += '</div>';
+      }
+
+      html += '<div class="role-section">' +
+        '<div class="role-section-head">' +
+          '<div class="role-section-title ' + rk + '">' + escapeHtml(r.label) + '</div>' +
+          '<button type="button" class="prune-toggle' + (isPrune ? ' active' : '') + '" data-toggle-prune="' + rk + '">' +
+            (isPrune ? 'Готово' : 'Убрать лишних') +
+          '</button>' +
+        '</div>' +
+        selectedHtml +
+        chipsHtml +
+        '<div class="quick-add-inline">' +
+          '<input class="input" style="padding:7px 10px;font-size:13px;" type="text" placeholder="Новый участник в «' + escapeHtml(r.short) + '»" data-quick-input="' + rk + '">' +
+          '<button type="button" class="btn btn-outline btn-sm" data-quick-add="' + rk + '">+ Добавить</button>' +
+        '</div>' +
+      '</div>';
+    });
+
+    container.innerHTML = html;
+  }
+
+  function saveMatchFromModal() {
+    var date = document.getElementById('matchDateInput').value || todayISO();
+    var title = document.getElementById('matchTitleInput').value.trim();
+    var hasAny = ui.matchDraft.ref.length || ui.matchDraft.cam.length || ui.matchDraft.time.length;
+    if (!hasAny) {
+      showToast('Выберите хотя бы одного участника');
+      return;
+    }
+
+    if (ui.editingMatchId) {
+      var idx = state.matches.findIndex(function(m) { return m.id === ui.editingMatchId; });
+      if (idx !== -1) {
+        state.matches[idx] = {
+          id: ui.editingMatchId,
+          date: date,
+          title: title,
+          ref: ui.matchDraft.ref.slice(),
+          cam: ui.matchDraft.cam.slice(),
+          time: ui.matchDraft.time.slice()
+        };
+      }
+      showToast('Матч обновлён');
+    } else {
+      state.matches.push({
+        id: uid(),
+        date: date,
+        title: title,
+        ref: ui.matchDraft.ref.slice(),
+        cam: ui.matchDraft.cam.slice(),
+        time: ui.matchDraft.time.slice()
+      });
+      showToast('Матч записан');
+    }
+
+    saveState();
+    closeMatchModal();
+    renderAll();
+  }
+
+  /* ADD TO ROLE MODAL */
+  function openAddToRoleModal() {
+    if (ui.roleTab === 'all') return;
+    var meta = getRoleMeta(ui.roleTab);
+    document.getElementById('addToRoleTitle').textContent = 'Вкладка «' + meta.label + '»';
+    renderAddToRoleBody();
+    document.getElementById('addToRoleModal').classList.add('open');
+  }
+
+  function renderAddToRoleBody() {
+    var rk = ui.roleTab;
+    var body = document.getElementById('addToRoleBody');
+    var excluded = state.people
+      .filter(function(p) { return !p.roles[rk]; })
+      .sort(function(a, b) { return a.name.localeCompare(b.name, 'ru'); });
+
+    var html = '';
+    if (excluded.length) {
+      html += '<div class="field-label">Вернуть ранее убранных участников:</div>';
+      html += '<div class="restore-list">';
+      excluded.forEach(function(p) {
+        html += '<div class="restore-row">' +
+          '<span style="font-weight:700;">' + escapeHtml(p.name) + '</span>' +
+          '<button type="button" class="btn btn-primary btn-sm" data-restore-role="' + rk + '" data-pid="' + escapeHtml(p.id) + '">+ Вернуть</button>' +
+        '</div>';
+      });
+      html += '</div>';
+    } else {
+      html += '<div style="font-size:13px;color:var(--text-muted);margin-bottom:14px;">Все текущие участники уже есть в этой вкладке.</div>';
+    }
+
+    html += '<div class="field-label">Или создать нового участника сразу в эту вкладку:</div>';
+    html += '<div class="add-person-form">' +
+      '<input id="newRolePersonInput" class="input" type="text" placeholder="Имя участника" autocomplete="off">' +
+      '<button id="createRolePersonBtn" class="btn btn-accent" type="button">Создать</button>' +
+    '</div>';
+
+    body.innerHTML = html;
+  }
+
+  /* REPORT */
+  function generateReportText() {
+    var filteredMatches = getFilteredMatches();
+    var stats = computeStats(filteredMatches);
+    var periodSel = document.getElementById('periodFilter');
+    var periodLabel = periodSel.options[periodSel.selectedIndex].text;
+
+    var lines = [];
+    lines.push('📊 Учёт дежурств (' + periodLabel + ')');
+    lines.push('Матчей: ' + filteredMatches.length);
+    lines.push('');
+
+    var list = state.people.slice().sort(function(a, b) {
+      var d = stats[b.id].total - stats[a.id].total;
+      return d !== 0 ? d : a.name.localeCompare(b.name, 'ru');
+    });
+
+    if (!list.length) {
+      lines.push('Участников пока нет.');
+    } else {
+      list.forEach(function(p, i) {
+        var st = stats[p.id];
+        lines.push((i + 1) + '. ' + p.name + ' — всего ' + st.total + ' (Судья: ' + st.ref + ', Камера: ' + st.cam + ', Время: ' + st.time + ')');
+      });
+    }
+
+    return lines.join('\n');
+  }
+
+  /* EVENTS */
+  document.querySelectorAll('.nav-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var target = btn.getAttribute('data-screen');
+      ui.screen = target;
+      document.querySelectorAll('.nav-btn').forEach(function(b) {
+        b.classList.toggle('active', b.getAttribute('data-screen') === target);
+      });
+      document.querySelectorAll('.screen').forEach(function(s) {
+        s.classList.toggle('active', s.id === 'screen-' + target);
+      });
+      document.getElementById('fabAddMatch').style.display = target === 'people' ? 'none' : 'flex';
+    });
+  });
+
+  document.querySelectorAll('.role-tab').forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      ui.roleTab = tab.getAttribute('data-role');
+      document.querySelectorAll('.role-tab').forEach(function(t) {
+        t.classList.toggle('active', t === tab);
+      });
+      renderStats();
+    });
+  });
+
+  document.getElementById('periodFilter').addEventListener('change', function(e) {
+    ui.period = e.target.value;
+    renderStats();
+  });
+
+  document.getElementById('sortOrder').addEventListener('change', function(e) {
+    ui.sort = e.target.value;
+    renderStats();
+  });
+
+  document.getElementById('copyReportBtn').addEventListener('click', function() {
+    copyTextToClipboard(generateReportText(), 'Отчёт скопирован для отправки');
+  });
+
+  document.getElementById('fabAddMatch').addEventListener('click', function() {
+    openMatchModal(null);
+  });
+
+  document.getElementById('addMatchTopBtn').addEventListener('click', function() {
+    openMatchModal(null);
+  });
+
+  document.getElementById('closeMatchModal').addEventListener('click', closeMatchModal);
+  document.getElementById('cancelMatchBtn').addEventListener('click', closeMatchModal);
+  document.getElementById('saveMatchBtn').addEventListener('click', saveMatchFromModal);
+
+  document.getElementById('addToRoleBtn').addEventListener('click', openAddToRoleModal);
+  document.getElementById('closeAddToRoleModal').addEventListener('click', function() {
+    document.getElementById('addToRoleModal').classList.remove('open');
+  });
+  document.getElementById('doneAddToRoleBtn').addEventListener('click', function() {
+    document.getElementById('addToRoleModal').classList.remove('open');
+  });
+
+  document.getElementById('toastUndoBtn').addEventListener('click', function() {
+    if (typeof ui.undoAction === 'function') {
+      var fn = ui.undoAction;
+      ui.undoAction = null;
+      document.getElementById('toast').classList.remove('show');
+      fn();
+    }
+  });
+
+  /* New person role toggles */
+  document.getElementById('newPersonRoles').addEventListener('click', function(e) {
+    var btn = e.target.closest('[data-new-role]');
+    if (!btn) return;
+    var rk = btn.getAttribute('data-new-role');
+    ui.newPersonRoles[rk] = !ui.newPersonRoles[rk];
+    btn.classList.toggle('on', ui.newPersonRoles[rk]);
+  });
+
+  document.getElementById('addPersonBtn').addEventListener('click', function() {
+    var inp = document.getElementById('newPersonName');
+    var p = addPerson(inp.value, ui.newPersonRoles);
+    if (p) {
+      inp.value = '';
+      renderAll();
+      showToast('Добавлен: ' + p.name);
+    }
+  });
+
+  document.getElementById('newPersonName').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      document.getElementById('addPersonBtn').click();
+    }
+  });
+
+  /* Delegated clicks on Stats list */
+  document.getElementById('statsList').addEventListener('click', function(e) {
+    var gotoPeople = e.target.closest('[data-goto-people]');
+    if (gotoPeople) {
+      document.querySelector('.nav-btn[data-screen="people"]').click();
+      return;
+    }
+    var remBtn = e.target.closest('[data-remove-role]');
+    if (remBtn) {
+      removePersonFromRole(remBtn.getAttribute('data-pid'), remBtn.getAttribute('data-remove-role'));
+    }
+  });
+
+  /* Delegated clicks on Add-To-Role Modal */
+  document.getElementById('addToRoleBody').addEventListener('click', function(e) {
+    var restoreBtn = e.target.closest('[data-restore-role]');
+    if (restoreBtn) {
+      var pid = restoreBtn.getAttribute('data-pid');
+      var rk = restoreBtn.getAttribute('data-restore-role');
+      var p = getPersonById(pid);
+      if (p) {
+        p.roles[rk] = true;
+        saveState();
+        renderAll();
+        renderAddToRoleBody();
+        showToast(p.name + ' возвращён во вкладку');
+      }
+      return;
+    }
+
+    if (e.target && e.target.id === 'createRolePersonBtn') {
+      var inp = document.getElementById('newRolePersonInput');
+      var rk2 = ui.roleTab;
+      var rolesObj = { ref: rk2 === 'ref', cam: rk2 === 'cam', time: rk2 === 'time' };
+      var created = addPerson(inp.value, rolesObj);
+      if (created) {
+        inp.value = '';
+        renderAll();
+        renderAddToRoleBody();
+        showToast('Добавлен во вкладку: ' + created.name);
+      }
+    }
+  });
+
+  /* Delegated clicks on Match Modal role sections */
+  document.getElementById('matchRoleSections').addEventListener('click', function(e) {
+    var togglePrune = e.target.closest('[data-toggle-prune]');
+    if (togglePrune) {
+      var rk = togglePrune.getAttribute('data-toggle-prune');
+      ui.pruneMode[rk] = !ui.pruneMode[rk];
+      renderMatchRoleSections();
+      return;
+    }
+
+    var unpick = e.target.closest('[data-unpick-role]');
+    if (unpick) {
+      var rk2 = unpick.getAttribute('data-unpick-role');
+      var pid2 = unpick.getAttribute('data-pid');
+      ui.matchDraft[rk2] = ui.matchDraft[rk2].filter(function(id) { return id !== pid2; });
+      renderMatchRoleSections();
+      return;
+    }
+
+    var pick = e.target.closest('[data-pick-role]');
+    if (pick) {
+      var rk3 = pick.getAttribute('data-pick-role');
+      var pid3 = pick.getAttribute('data-pid');
+      var idx = ui.matchDraft[rk3].indexOf(pid3);
+      if (idx === -1) {
+        ui.matchDraft[rk3].push(pid3);
+      } else {
+        ui.matchDraft[rk3].splice(idx, 1);
+      }
+      renderMatchRoleSections();
+      return;
+    }
+
+    var prune = e.target.closest('[data-prune-role]');
+    if (prune) {
+      var rk4 = prune.getAttribute('data-prune-role');
+      var pid4 = prune.getAttribute('data-pid');
+      ui.matchDraft[rk4] = ui.matchDraft[rk4].filter(function(id) { return id !== pid4; });
+      removePersonFromRole(pid4, rk4);
+      renderMatchRoleSections();
+      return;
+    }
+
+    var qAdd = e.target.closest('[data-quick-add]');
+    if (qAdd) {
+      var rk5 = qAdd.getAttribute('data-quick-add');
+      var inp = document.querySelector('[data-quick-input="' + rk5 + '"]');
+      if (!inp) return;
+      var rolesObj = { ref: rk5 === 'ref', cam: rk5 === 'cam', time: rk5 === 'time' };
+      var person = addPerson(inp.value, rolesObj);
+      if (person) {
+        if (ui.matchDraft[rk5].indexOf(person.id) === -1) {
+          ui.matchDraft[rk5].push(person.id);
+        }
+        renderAll();
+        renderMatchRoleSections();
+      }
+    }
+  });
+
+  /* Delegated clicks on Matches list */
+  document.getElementById('matchesList').addEventListener('click', function(e) {
+    var editBtn = e.target.closest('[data-edit-match]');
+    if (editBtn) {
+      openMatchModal(editBtn.getAttribute('data-edit-match'));
+      return;
+    }
+
+    var delBtn = e.target.closest('[data-delete-match]');
+    if (delBtn) {
+      var mid = delBtn.getAttribute('data-delete-match');
+      var idx = state.matches.findIndex(function(m) { return m.id === mid; });
+      if (idx === -1) return;
+      var removed = state.matches.splice(idx, 1)[0];
+      saveState();
+      renderAll();
+      showToast('Матч удалён', function() {
+        state.matches.splice(idx, 0, removed);
+        saveState();
+        renderAll();
+      });
+    }
+  });
+
+  /* Delegated clicks on People list */
+  document.getElementById('peopleList').addEventListener('click', function(e) {
+    var toggleBtn = e.target.closest('[data-toggle-role]');
+    if (toggleBtn) {
+      var rk = toggleBtn.getAttribute('data-toggle-role');
+      var pid = toggleBtn.getAttribute('data-pid');
+      var p = getPersonById(pid);
+      if (p) {
+        p.roles[rk] = !p.roles[rk];
+        saveState();
+        renderAll();
+      }
+      return;
+    }
+
+    var renBtn = e.target.closest('[data-rename-person]');
+    if (renBtn) {
+      var pid2 = renBtn.getAttribute('data-rename-person');
+      var p2 = getPersonById(pid2);
+      if (!p2) return;
+      ui.renamePersonId = pid2;
+      var inp = document.getElementById('renameInput');
+      inp.value = p2.name;
+      document.getElementById('renameModal').classList.add('open');
+      setTimeout(function() { inp.focus(); inp.select(); }, 50);
+      return;
+    }
+
+    var delBtn = e.target.closest('[data-delete-person]');
+    if (delBtn) {
+      var pid3 = delBtn.getAttribute('data-delete-person');
+      var idx = state.people.findIndex(function(x) { return x.id === pid3; });
+      if (idx === -1) return;
+      var removed = state.people.splice(idx, 1)[0];
+      saveState();
+      renderAll();
+      showToast('Удалён: ' + removed.name, function() {
+        state.people.splice(idx, 0, removed);
+        saveState();
+        renderAll();
+      });
+    }
+  });
+
+  /* Rename modal */
+  function closeRenameModal() {
+    document.getElementById('renameModal').classList.remove('open');
+    ui.renamePersonId = null;
+  }
+  document.getElementById('closeRenameModal').addEventListener('click', closeRenameModal);
+  document.getElementById('cancelRenameBtn').addEventListener('click', closeRenameModal);
+  document.getElementById('confirmRenameBtn').addEventListener('click', function() {
+    var p = getPersonById(ui.renamePersonId);
+    var val = document.getElementById('renameInput').value.trim();
+    if (!p || !val) {
+      showToast('Имя не может быть пустым');
+      return;
+    }
+    p.name = val;
+    saveState();
+    closeRenameModal();
+    renderAll();
+    showToast('Имя обновлено во всех матчах');
+  });
+
+  /* Backup & Restore */
+  document.getElementById('exportJsonBtn').addEventListener('click', function() {
+    var dataStr = JSON.stringify(state, null, 2);
+    try {
+      var blob = new Blob([dataStr], { type: 'application/json;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'match_duties_backup_' + todayISO() + '.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+      showToast('Резервная копия сохранена');
+    } catch (e) {
+      copyTextToClipboard(dataStr, 'JSON скопирован в буфер');
+    }
+  });
+
+  document.getElementById('copyJsonBtn').addEventListener('click', function() {
+    copyTextToClipboard(JSON.stringify(state), 'Резервная копия скопирована');
+  });
+
+  document.getElementById('importFileBtn').addEventListener('click', function() {
+    document.getElementById('importFileInput').click();
+  });
+
+  function applyImportedJson(text) {
+    try {
+      var parsed = JSON.parse(text);
+      if (!parsed || (!Array.isArray(parsed.people) && !Array.isArray(parsed.matches))) {
+        showToast('Неверный формат файла JSON');
+        return false;
+      }
+      state = normalizeState(parsed);
+      saveState();
+      renderAll();
+      showToast('Данные восстановлены');
+      return true;
+    } catch (e) {
+      showToast('Ошибка чтения JSON');
+      return false;
+    }
+  }
+
+  document.getElementById('importFileInput').addEventListener('change', function(e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(ev) {
+      applyImportedJson(ev.target.result);
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  document.getElementById('importTextBtn').addEventListener('click', function() {
+    document.getElementById('importJsonTextarea').value = '';
+    document.getElementById('importTextModal').classList.add('open');
+  });
+
+  function closeImportTextModal() {
+    document.getElementById('importTextModal').classList.remove('open');
+  }
+  document.getElementById('closeImportTextModal').addEventListener('click', closeImportTextModal);
+  document.getElementById('cancelImportTextBtn').addEventListener('click', closeImportTextModal);
+  document.getElementById('confirmImportTextBtn').addEventListener('click', function() {
+    var txt = document.getElementById('importJsonTextarea').value.trim();
+    if (applyImportedJson(txt)) {
+      closeImportTextModal();
+    }
+  });
+
+  /* Backdrop click close */
+  ['matchModal', 'addToRoleModal', 'importTextModal', 'renameModal'].forEach(function(id) {
+    document.getElementById(id).addEventListener('click', function(e) {
+      if (e.target.id === id) {
+        e.target.classList.remove('open');
+      }
+    });
+  });
+
+  /* Init */
+  loadState();
+  renderAll();
+})();
+</script>
+</body>
+</html>
